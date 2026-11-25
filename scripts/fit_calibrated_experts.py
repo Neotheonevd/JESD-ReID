@@ -60,11 +60,20 @@ def fit(args):
     output.with_suffix(".part").replace(output)
 
 
-if __name__ == "__main__":
+def main(default_objective="paired"):
+    root = Path(__file__).resolve().parents[1]
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("work", "readouts", "out"):
-        p.add_argument("--" + name, type=Path, required=True)
-    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--work", type=Path, default=root)
+    p.add_argument("--readouts", type=Path, default=root / "PTH/readouts")
+    p.add_argument("--config_file", type=Path, help="default: configs/RGBNT201/JESD.yml")
+    p.add_argument("--out", type=Path)
+    p.add_argument("--seed", type=int, choices=(1111, 1112, 1113), default=1111)
     p.add_argument("--code-mode", choices=("shared", "independent"), default="shared")
-    p.add_argument("--objective", choices=("context","paired"),default="context")
-    fit(p.parse_args())
+    p.add_argument("--objective", choices=("context","paired"), default=default_objective)
+    args = p.parse_args()
+    args.out = args.out or root / "refit" / f"{args.seed}_{args.code_mode}"
+    fit(args)
+
+
+if __name__ == "__main__":
+    main(default_objective="context")

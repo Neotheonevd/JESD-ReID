@@ -111,6 +111,8 @@ def load_benchmark(args):
         raise ValueError(code_mode)
     arm=code_mode+"_relation"
     runner, config, _, delta = replay_setup(args.work.resolve(), args.seed, arm, args.out)
+    if getattr(args, "config_file", None) is not None:
+        config.config = args.config_file.resolve(strict=True)
     runner.seed_all(args.seed)
     model, result_type, loader, test = runner.configured_model(config)
     head = model.coda_head
@@ -126,6 +128,9 @@ def load_benchmark(args):
     assert not incompatible.unexpected_keys
     head.common_funnel.initialized = True
     readout = args.readouts / f"{args.seed}_{arm}.pt"
+    root = Path(__file__).resolve().parents[1]
+    if not readout.is_file() and args.readouts.resolve() == root / "readouts":
+        readout = root / "PTH/readouts" / readout.name
     metric = torch.load(readout, weights_only=True, map_location="cuda")
     with torch.no_grad():
         model.bottleneck_coda.running_mean.copy_(metric["bn"]["running_mean"])

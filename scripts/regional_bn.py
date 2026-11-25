@@ -39,19 +39,25 @@ def audit(controls):
 
 
 def replay_setup(work, seed, arm, out):
-    sys.path.insert(0, str(work / "code_deploy"))
+    root = work.resolve()
+    if root.name == "JESD_MIGRATION_20261121" and (root.parent / "engine/jesd").is_dir():
+        root = root.parent
+    flat = (root / "engine/jesd").is_dir()
+    modules = root / "engine/jesd" if flat else root / "code_deploy"
+    sys.path.insert(0, str(modules))
     import train_matched as runner
-    trial = work / "controls" / f"seed{seed}_{arm}"
-    manifest = json.loads((trial / "manifest.json").read_text())
+    trial = root / "controls" / f"seed{seed}_{arm}"
+    record = root / "configs/RGBNT201/runs" / f"{seed}_{arm}.json" if flat else trial / "manifest.json"
+    manifest = json.loads(record.read_text())
     for name, digest in manifest["source_hashes"].items():
-        assert runner.checkpoint_hash(work / "code_deploy" / name) == digest, name
-    weight = trial / f"{arm}.pth"
+        assert runner.checkpoint_hash(modules / name) == digest, name
+    weight = root / "PTH/models" / f"{seed}_{arm}.pth" if flat else trial / f"{arm}.pth"
     args = argparse.Namespace(**manifest["config"])
-    assets = work.parent / "JESD_REBUTTAL_20261108"
-    args.source = assets / "manuscript_warm_transfer_src"
-    args.config = work / "inference_config.yml"
-    args.initial = assets / "decoded_common10" / "initial.pth"
-    args.clip = assets / "pretrained/ViT-B-16.pt"
+    assets = root if flat else root.parent / "JESD_REBUTTAL_20261108"
+    args.source = root if flat else assets / "manuscript_warm_transfer_src"
+    args.config = root / "configs/RGBNT201/JESD.yml" if flat else root / "inference_config.yml"
+    args.initial = assets / ("PTH/initial.pth" if flat else "decoded_common10/initial.pth")
+    args.clip = assets / ("PTH/ViT-B-16.pt" if flat else "pretrained/ViT-B-16.pt")
     args.data = assets / "DATA"
     args.out, args.delta = out, weight
     assert args.seed == seed and args.arms == [arm] and args.decoder == "regional"

@@ -1,18 +1,34 @@
+<div align="center">
+
 # JESD-ReID
 
 **Aligning without Homogenizing: Jointly Explainable Common-Specific Decomposition for Multi-Modal Object Re-Identification**
 
-JESD-ReID 用同步采集的 RGB、近红外（NIR）和热红外（TIR）图像检索同一身份。本仓库保存 2026-11-25 定版的 **RGBNT201 配对专家校正版**，包含共享码、独立码、相同设置下的三个种子，以及从冻结检查点拟合和评测专家校正的入口。
+Sichen Shao<sup>*</sup>, Xingguo Xu<sup>*</sup>, Peize Li, Yuansheng Gao, Zijun Zhou, Junjie Cao<sup>✉</sup>
 
-## 方法
+<sup>*</sup> 共同第一作者　　<sup>✉</sup> 通讯作者
 
-1. **形成观测。** 共享查询在逐图文本描述的条件下，从 CLIP 视觉 token 中提取少量语义观测。三个传感器分别保留自己的观测。
-2. **联合解释。** JESD 用一个潜在码，通过三个模态字典同时拟合这些观测。字典由共享基底和模态相关的低秩修正组成。解码出各路 common 特征后，从原视觉 token 减去对应的 common 特征，得到特有残差。这里的“共有”由联合拟合目标定义，残差仍可能携带相机或传感器变化。独立码对照为每路观测分别求码。
-3. **校正特有分支。** 同一个人在两台相机下的外观会变化。训练时用同身份跨相机的区域特征差，为 RGB、NIR、TIR 三个特有专家各拟合一个低秩校正。拟合使用 888 个训练三元组，覆盖 171 个身份，其中 51 个身份提供跨相机配对。三个 common 专家沿用原权重。测试时从当前样本的专家特征估计校正量，并送入原融合和特有区域读出。
+[方法简介](#方法简介) · [实验结果](#实验结果) · [快速开始](#快速开始) · [代码导航](#代码导航)
 
-## RGBNT201 结果
+</div>
 
-以下是 836 个官方查询的结果。推理使用原图与水平翻转，保留图像描述和相机信息，沿用约 0.05 的原融合权重。同身份、同相机的图库项按协议排除，直接以描述子距离排序，无重排序。
+## 方法简介
+
+同一身份在 RGB、近红外和热红外图像里既有共同的外观线索，也有只在某个传感器上清晰可见的细节。JESD-ReID 给“共有”一个可以计算的定义：三个传感器的观测能够由同一个潜在码通过各自的字典联合解释。这个定义使我们可以单独检验，共享求码到底改善了哪部分表征。
+
+![JESD-ReID 的研究动机](assets/motivation.png)
+
+## 框架
+
+![JESD-ReID 的整体架构](assets/framework.png)
+
+1. **形成观测。** 共享查询结合逐图文本描述，从三路 CLIP 视觉 token 中分别提取语义观测。
+2. **分解和对齐。** 联合岭回归求出共享码。模态字典由共享基底和低秩修正组成，各路解码得到 common 特征。原 token 减去解码结果即为该路残差。模型分别约束 common 描述子和残差内部的局部关系。独立码对照为每路观测分别求码。
+3. **聚合和检索。** 六个专家对应三个传感器的 common 与特有分支。当前 RGBNT201 版本还用同身份跨相机的训练配对，为三个特有专家拟合低秩校正。校正作用于原融合路径和特有区域读出。推理只使用当前样本的特征。
+
+## 实验结果
+
+以下为本仓库保存的 **RGBNT201 配对专家校正版**。836 个查询使用原图及水平翻转，保留逐图描述和相机信息，按描述子距离直接排序。同身份且同相机的图库项按协议排除。
 
 | 种子 | 共享码 mAP (%) | 共享码 Rank-1 (%) | 独立码 mAP (%) | 独立码 Rank-1 (%) |
 | --- | ---: | ---: | ---: | ---: |
@@ -21,59 +37,72 @@ JESD-ReID 用同步采集的 RGB、近红外（NIR）和热红外（TIR）图像
 | 1113 | 82.985 | 88.278 | 82.813 | 87.919 |
 | **平均** | **82.960** | **88.118** | **82.774** | **87.839** |
 
-共享码在三组配对实验中均领先，平均差值为 **0.187 个 mAP 百分点**。固定共享码检查点，在推理时关闭全部专家校正，mAP 从 82.960% 降至 82.563%。单独保留校正进入原融合的路径，平均增量小于 0.001 个百分点。让校正进入特有区域读出，平均提高 0.399 个百分点。在相同监督、宽度、门值和检索头下，普通残差读出也达到 82.985%。因此这组实验最直接支持跨相机校正和区域读出的作用。新版单独去掉形变采样的消融尚待实测。六组完整指标见 [results.json](results.json)。
+共享码在三个种子上均领先，按未舍入数据计算，平均高 **0.187 个 mAP 百分点**。固定共享码检查点，在推理时关闭全部专家校正，平均 mAP 为 82.563%。只让校正进入原融合路径时，增量小于 0.001 个百分点；让校正进入特有区域读出时，平均提高 0.399 个百分点。相同监督和检索头下，普通残差读出也达到 82.985%。这组结果直接反映了区域读出对跨相机校正的利用。新版单独移除形变采样的影响尚待实测。[六组完整结果](assets/rgbnt201_results.json)
 
-## 代码目录
+## 快速开始
 
-| 位置 | 内容 |
-| --- | --- |
-| [scripts/expert_camera_offset.py](scripts/expert_camera_offset.py) | 配对方向拟合、三个特有专家的校正，以及原融合与区域分支的接入位置 |
-| [scripts/fit_calibrated_experts.py](scripts/fit_calibrated_experts.py) | 从指定底模和训练集提取专家特征，拟合校正器 |
-| [scripts/evaluate_calibrated_experts.py](scripts/evaluate_calibrated_experts.py) | 载入校正器，检查底模和读出哈希，评测四种校正路径 |
-| [JESD_MIGRATION_20261121/code_deploy](JESD_MIGRATION_20261121/code_deploy) | 匹配训练、分解、区域描述子与关系传输实现 |
-| [JESD_MIGRATION_20261121/controls](JESD_MIGRATION_20261121/controls) | 六个底模的配置、随机种子与来源校验值 |
-| [JESD_REBUTTAL_20261108/manuscript_warm_transfer_src](JESD_REBUTTAL_20261108/manuscript_warm_transfer_src) | CLIP、模型、数据加载与上游训练代码 |
-| [weights.sha256](weights.sha256) | 公共父权重、CLIP 权重和六组底模更新、区域读出、专家校正器的文件清单 |
+### 1. 环境
 
-## 复现
-
-**1. 配置环境。** 从仓库根目录运行下列命令。原实验使用 Linux、Python 3.12、PyTorch 2.8、torchvision 0.23 和 timm 0.9.16。先安装与本机 CUDA 匹配的 PyTorch 和 torchvision，再安装项目依赖。正式评测入口需要 CUDA。
+原实验使用 Linux、Python 3.12、PyTorch 2.8、torchvision 0.23 和 timm 0.9.16。先安装与 CUDA 匹配的 PyTorch 和 torchvision，再从仓库根目录安装其余依赖。
 
 ```bash
-python -m pip install -r JESD_REBUTTAL_20261108/manuscript_warm_transfer_src/requirements.txt "timm==0.9.16"
+python -m pip install -r requirements.txt "timm==0.9.16"
 ```
 
-**2. 准备数据和权重。** 将已有 RGBNT201 数据放到以下位置。图像、逐图描述和模型大文件单独保存。持有项目定版实验包时，用恢复脚本按 SHA-256 校验和解出所需权重。
+### 2. 数据与预训练权重
+
+将 RGBNT201 图像和逐图文本放在同一数据集目录下。文本文件名和下载位置见 [QwenVL_Anno](QwenVL_Anno/README.md)。
 
 ```text
-JESD_REBUTTAL_20261108/DATA/RGBNT201/
+DATA/RGBNT201/
 ├── train_171/
 ├── test/
 └── text/
 ```
 
+持有定版实验包时，从原始归档恢复下列权重。脚本逐个校验 20 个文件的 SHA-256，已恢复且内容一致的文件会跳过。
+
 ```bash
 python scripts/restore_weights.py /path/to/JESD_RGBNT201_paired_experts_20261125.zip
 ```
 
-**3. 复现一组检索结果。** 以下命令评测种子 1111 的共享码模型。结果写入 `replay/1111_shared/result.json`，同目录的 NPZ 保存逐查询结果。JSON 中的 `both` 对应上面的主表，`native` 和 `region` 分别表示校正只送入原融合或区域读出，`frozen` 表示原检查点。
-
-```bash
-python scripts/evaluate_calibrated_experts.py \
-  --work JESD_MIGRATION_20261121 --readouts readouts \
-  --artifact experts/1111_shared_relation.pt --out replay/1111_shared
+```text
+PTH/
+├── ViT-B-16.pt       # CLIP
+├── initial.pth       # 共享的初始化检查点
+├── models/           # 六组底模的参数更新
+├── readouts/         # 对应的区域读出
+└── experts/          # 对应的专家校正器
 ```
 
-要复现另一组，将权重名中的种子换为 `1111`、`1112` 或 `1113`，求码方式换为 `shared` 或 `independent`，并使用对应的输出目录。校正器记录了对应底模和读出的哈希。
-
-**4. 重新拟合配对专家。** 这一步冻结已有底模，从 RGBNT201 训练集重新拟合三个特有专家的校正器。随后可将评测命令的 `--artifact` 指向新生成的文件。
+### 3. 评测发布的检查点
 
 ```bash
-python scripts/fit_calibrated_experts.py \
-  --work JESD_MIGRATION_20261121 --readouts readouts \
-  --seed 1111 --code-mode shared --objective paired --out refit/1111_shared
-
-python scripts/evaluate_calibrated_experts.py \
-  --work JESD_MIGRATION_20261121 --readouts readouts \
-  --artifact refit/1111_shared/paired_calibration.pt --out replay/1111_shared_refit
+python test.py --config_file configs/RGBNT201/JESD.yml --seed 1111 --code-mode shared
 ```
+
+种子可选 `1111`、`1112`、`1113`，求码方式可选 `shared` 或 `independent`。每组结果默认写入 `replay/<seed>_<mode>_relation/`，其中 `result.json` 的 `scores.both` 对应上表，`frozen`、`native` 和 `region` 分别对应原检查点、仅校正原融合路径和仅校正区域读出。各路径的 NPZ 保存逐查询结果。
+
+### 4. 重新拟合专家并评测
+
+根目录的 `train.py` 从所选种子和求码方式的冻结底模出发，用训练集重新拟合三个特有专家的校正器。拟合使用 888 个训练三元组，涵盖 171 个身份，其中 51 个身份提供跨相机配对。重新拟合和正式评测均需要 CUDA。
+
+```bash
+python train.py --config_file configs/RGBNT201/JESD.yml --seed 1111 --code-mode shared
+python test.py --config_file configs/RGBNT201/JESD.yml --artifact refit/1111_shared/paired_calibration.pt --out replay/refit_1111
+```
+
+如需研究更早阶段的底模训练，共享码和独立码的配对训练实现和六组运行配置分别见 [engine/jesd/train_matched.py](engine/jesd/train_matched.py) 和 [configs/RGBNT201/runs](configs/RGBNT201/runs)。本次定版归档覆盖 RGBNT201。
+
+## 代码导航
+
+| 路径 | 内容 |
+| --- | --- |
+| [config](config) · [configs](configs) | 配置定义、按数据集组织的 YAML、定版运行配置与权重校验清单 |
+| [QwenVL_Anno](QwenVL_Anno) · [data](data) | 文本标注说明、数据集读取、采样和数据增强 |
+| [modeling](modeling) · [layers](layers) | CLIP、JESD 分解、角色专家、融合模块和损失函数 |
+| [engine](engine) · [solver](solver) | 训练循环、配对底模训练、优化器和学习率调度 |
+| [scripts](scripts) · [utils](utils) | 专家拟合与评测、归档恢复、诊断和通用工具 |
+| [assets](assets) | 论文插图和当前版本的逐种子结果 |
+
+JESD 分解和当前版本的专家校正分别见 [modeling/coda/jesd.py](modeling/coda/jesd.py) 和 [scripts/expert_camera_offset.py](scripts/expert_camera_offset.py)。项目沿用 IDEA 的部分数据与训练代码。[IDEA 原仓库](https://github.com/924973292/IDEA)

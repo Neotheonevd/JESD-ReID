@@ -8,11 +8,11 @@ from zipfile import ZipFile
 
 
 def restore(archive, root):
-    entries = (root / "weights.sha256").read_text(encoding="ascii").splitlines()
+    entries = (root / "configs/RGBNT201/archive_weights.sha256").read_text(encoding="ascii").splitlines()
     with ZipFile(archive) as bundle:
         for line in entries:
-            expected, name = line.split("  ", 1)
-            dest = root / name
+            expected, name, location = line.split("  ")
+            dest = root / location
             if dest.is_file():
                 with dest.open("rb") as existing:
                     if hashlib.file_digest(existing, "sha256").hexdigest() == expected:

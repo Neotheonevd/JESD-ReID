@@ -6,6 +6,9 @@ __pycache__/
 *.pt
 *.npz
 *.zip
-JESD_REBUTTAL_20261108/DATA/
+/PTH/
+/[Dd][Aa][Tt][Aa]/RGBNT201/
+/[Dd][Aa][Tt][Aa]/RGBNT100/
+/[Dd][Aa][Tt][Aa]/MSVR310/
 replay/
 refit/

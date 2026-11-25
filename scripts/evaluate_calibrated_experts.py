@@ -31,8 +31,23 @@ def run(args):
     runner.atomic_json(args.out/"result.json",dict(seed=args.seed,gate=mix,scores=results))
 
 
-if __name__=="__main__":
+def main():
+    root = Path(__file__).resolve().parents[1]
     p=argparse.ArgumentParser(description=__doc__)
-    for key in ("work","readouts","out","artifact"):
-        p.add_argument("--"+key,type=Path,required=True)
-    run(p.parse_args())
+    p.add_argument("--work", type=Path, default=root)
+    p.add_argument("--readouts", type=Path, default=root / "PTH/readouts")
+    p.add_argument("--config_file", type=Path, help="default: configs/RGBNT201/JESD.yml")
+    p.add_argument("--seed", type=int, choices=(1111, 1112, 1113), default=1111)
+    p.add_argument("--code-mode", choices=("shared", "independent"), default="shared")
+    p.add_argument("--artifact", type=Path, help="overrides the seed and code mode")
+    p.add_argument("--out", type=Path)
+    args = p.parse_args()
+    args.artifact = args.artifact or root / "PTH/experts" / f"{args.seed}_{args.code_mode}_relation.pt"
+    if not args.artifact.is_file() and args.artifact.resolve().parent == root / "experts":
+        args.artifact = root / "PTH/experts" / args.artifact.name
+    args.out = args.out or root / "replay" / args.artifact.stem
+    run(args)
+
+
+if __name__ == "__main__":
+    main()

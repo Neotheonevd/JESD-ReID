@@ -1,0 +1,47 @@
+{
+  "checkpoint_sha256": "707d570693b0447d89e447709c021a971fae3e3f9e7f457bccfdbb6536b7c27e",
+  "protocol": "RGBNT201 official split, same-camera same-ID exclusion, no reranking",
+  "flip": true,
+  "weights": {
+    "base": 0.8,
+    "common": 0.1,
+    "specific": 0.1
+  },
+  "frozen_anchor": {
+    "mAP": 82.14065524918239,
+    "Rank1": 86.96172248803828,
+    "anchor_hard_mAP": 44.956630552319346,
+    "anchor_hard_Rank1": 56.39999999999999
+  },
+  "hard_queries": 250,
+  "source_hashes": {
+    "train_matched.py": "765684bd4e00e5ebd6713d24ea096e069d9257ac6656f59f627e42a399ec4211",
+    "transport.py": "ee71f32cd3f5883141a580f9798685155de1f10484551ae1d7ef1550d4a99fd9",
+    "components.py": "ec0fadb2cd2d5051f69692be66ba88fa5267c3c4f31fb6c873df78bcc504148e"
+  },
+  "config": {
+    "source": ".",
+    "config": "configs/RGBNT201/JESD.yml",
+    "initial": "PTH/initial.pth",
+    "data": "DATA",
+    "clip": "PTH/ViT-B-16.pt",
+    "out": "refit/1112_independent_relation",
+    "seed": 1112,
+    "epochs": 6,
+    "arms": [
+      "independent_relation"
+    ],
+    "decoder": "regional",
+    "batch": 48,
+    "workers": 6,
+    "ot_weight": 0.1,
+    "shared_id_weight": 0.2,
+    "predict_weight": 0.0,
+    "decoded_id_weight": 0.0,
+    "contrastive_ot": false,
+    "readout": "specific",
+    "max_steps": null,
+    "single_only": false,
+    "delta": null
+  }
+}

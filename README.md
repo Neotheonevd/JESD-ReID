@@ -64,7 +64,7 @@ DATA/RGBNT201/
 └── text/
 ```
 
-持有定版实验包时，从原始归档恢复下列权重。脚本逐个校验 20 个文件的 SHA-256，已恢复且内容一致的文件会跳过。
+六份已拟合的专家校正器随仓库提供，覆盖三个种子的共享码和独立码。准备好数据后，用定版实验包恢复与之配套的 CLIP、初始化检查点、底模更新和区域读出。恢复脚本逐个校验 SHA-256，并跳过仓库中已经存在且一致的校正器。[已拟合的专家权重](PTH/experts)
 
 ```bash
 python scripts/restore_weights.py /path/to/JESD_RGBNT201_paired_experts_20261125.zip
@@ -79,7 +79,9 @@ PTH/
 └── experts/          # 对应的专家校正器
 ```
 
-### 3. 评测发布的检查点
+### 3. 直接使用已拟合的专家评测
+
+运行 `test.py` 即可。它会按种子和求码方式加载配套校正器，并核对底模和区域读出的哈希。例如，下面的命令会加载 `PTH/experts/1111_shared_relation.pt`。
 
 ```bash
 python test.py --config_file configs/RGBNT201/JESD.yml --seed 1111 --code-mode shared
@@ -87,7 +89,8 @@ python test.py --config_file configs/RGBNT201/JESD.yml --seed 1111 --code-mode s
 
 种子可选 `1111`、`1112`、`1113`，求码方式可选 `shared` 或 `independent`。每组结果默认写入 `replay/<seed>_<mode>_relation/`，其中 `result.json` 的 `scores.both` 对应归档 JSON 中该种子和求码方式的指标，`frozen`、`native` 和 `region` 分别对应原检查点、仅校正原融合路径和仅校正区域读出。各路径的 NPZ 保存逐查询结果。
 
-### 4. 重新拟合专家并评测
+<details>
+<summary>可选实验：从冻结底模重新拟合专家</summary>
 
 根目录的 `train.py` 从所选种子和求码方式的冻结底模出发，用训练集重新拟合三个特有专家的校正器。拟合使用 888 个训练三元组，涵盖 171 个身份，其中 51 个身份提供跨相机配对。重新拟合和正式评测均需要 CUDA。
 
@@ -95,6 +98,8 @@ python test.py --config_file configs/RGBNT201/JESD.yml --seed 1111 --code-mode s
 python train.py --config_file configs/RGBNT201/JESD.yml --seed 1111 --code-mode shared
 python test.py --config_file configs/RGBNT201/JESD.yml --artifact refit/1111_shared/paired_calibration.pt --out replay/refit_1111
 ```
+
+</details>
 
 如需研究更早阶段的底模训练，共享码和独立码的配对训练实现和六组运行配置分别见 [engine/jesd/train_matched.py](engine/jesd/train_matched.py) 和 [configs/RGBNT201/runs](configs/RGBNT201/runs)。本次定版归档覆盖 RGBNT201。
 

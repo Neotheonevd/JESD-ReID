@@ -6,7 +6,11 @@ __pycache__/
 *.pt
 *.npz
 *.zip
-/PTH/
+/PTH/*
+!/PTH/experts/
+/PTH/experts/*
+!/PTH/experts/111[123]_shared_relation.pt
+!/PTH/experts/111[123]_independent_relation.pt
 /[Dd][Aa][Tt][Aa]/RGBNT201/
 /[Dd][Aa][Tt][Aa]/RGBNT100/
 /[Dd][Aa][Tt][Aa]/MSVR310/

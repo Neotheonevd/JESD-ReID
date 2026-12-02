@@ -9,6 +9,8 @@
 <p><sup>†</sup> Sichen Shao and Xingguo Xu contributed equally and share first authorship.<br>
 <sup>✉</sup> Corresponding author: Junjie Cao.</p>
 
+[Paper (PDF)](https://neotheonevd.github.io/papers/JESD-ReID.pdf) · [Academic homepage](https://neotheonevd.github.io/)
+
 [方法简介](#方法简介) · [实验结果](#实验结果) · [可视化](#可视化) · [快速开始](#快速开始) · [代码导航](#代码导航)
 
 </div>
